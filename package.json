@@ -14,7 +14,7 @@
     "lint": "eslint src test",
     "dev:server": "tsx watch src/server/index.ts",
     "start:server": "tsx src/server/index.ts",
-    "data:download": "tsx src/services/downloadNasaData.ts",
+    "data:download": "node --use-system-ca ./node_modules/tsx/dist/cli.mjs src/services/downloadNasaData.ts",
     "mcp:server": "tsx src/server/mcpServer.ts",
     "mcp:demo": "tsx src/server/mcpServer.ts --demo",
     "agent:hook": "tsx src/server/agentGovernance.ts --hook",

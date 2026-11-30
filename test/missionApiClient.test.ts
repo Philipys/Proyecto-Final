@@ -138,4 +138,18 @@ describe('MissionApiClient', () => {
       message: expect.stringContaining('ECONNREFUSED'),
     });
   });
+
+  it('describe una respuesta vacía o una lectura interrumpida', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const partial = new Response('{');
+    vi.spyOn(partial, 'text').mockRejectedValue(new Error('Lectura interrumpida'));
+    fetchMock.mockResolvedValueOnce(new Response(' ')).mockResolvedValueOnce(partial);
+    const client = new MissionApiClient('/api', fetchMock);
+    await expect(client.getMissionById('id')).rejects.toMatchObject({
+      name: 'ApiClientError', statusCode: 200, message: expect.stringContaining('vacía'),
+    });
+    await expect(client.listMissions()).rejects.toMatchObject({
+      name: 'ApiClientError', message: expect.stringContaining('leer'),
+    });
+  });
 });

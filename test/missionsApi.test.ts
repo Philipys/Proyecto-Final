@@ -82,6 +82,13 @@ describe('Backend REST API + SQLite (docs/api.md & Escenario 7 BDD)', () => {
     expect(lolaRes.body.gridCols).toBe(48);
     expect(lolaRes.body.cellSpacingM).toBe(80);
     expect(lolaRes.body.elevationsM).toHaveLength(48);
+
+    const moonTexRes = await request(ctx.app).get('/api/assets/moon_lroc_color.jpg');
+    expect(moonTexRes.status).toBe(200);
+    expect(moonTexRes.headers['content-type']).toMatch(/image\/jpeg/);
+
+    const blockedAssetRes = await request(ctx.app).get('/api/assets/..%2F..%2F.env');
+    expect(blockedAssetRes.status).toBe(404);
   });
 
   it('POST /api/missions/evaluate evalúa las 5 reglas de negocio sin persistir', async () => {

@@ -1,11 +1,15 @@
+import { execFile } from 'node:child_process';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { LUNAR_SITES } from '../models/lunarSites.catalog.js';
 import {
   buildLolaDemSample,
   decodeLolaInt16Samples,
   parseLolaPdsLabel,
 } from './LolaDemExtractor.js';
+
+const execFileAsync = promisify(execFile);
 
 interface DownloadTarget {
   readonly fileName: string;
@@ -16,6 +20,59 @@ const LOLA_LBL_URL =
   'https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/ldem_80s_80m.lbl';
 const LOLA_IMG_URL =
   'https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/ldem_80s_80m.img';
+
+interface TextureTarget {
+  readonly fileName: string;
+  readonly urls: readonly string[];
+}
+
+const PLANETARY_TEXTURES: readonly TextureTarget[] = [
+  {
+    fileName: 'moon_lroc_color.jpg',
+    urls: [
+      'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg',
+      'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_1k.jpg',
+      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/moon_1024.jpg',
+    ],
+  },
+  {
+    fileName: 'moon_lola_bump.jpg',
+    urls: [
+      'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_3_8bit.jpg',
+    ],
+  },
+  {
+    fileName: 'earth_bluemarble.jpg',
+    urls: [
+      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
+    ],
+  },
+  {
+    fileName: 'earth_normal.jpg',
+    urls: [
+      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_normal_2048.jpg',
+    ],
+  },
+  {
+    fileName: 'earth_specular.jpg',
+    urls: [
+      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_specular_2048.jpg',
+    ],
+  },
+  {
+    fileName: 'earth_clouds.png',
+    urls: [
+      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_clouds_1024.png',
+    ],
+  },
+  {
+    fileName: 'starmap_milkyway.jpg',
+    urls: [
+      'https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851/starmap_2020_4k_print.jpg',
+      'https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851/milkyway_2020_4k_print.jpg',
+    ],
+  },
+];
 
 function buildHorizonsTargets(): DownloadTarget[] {
   const targets: DownloadTarget[] = [];
@@ -148,10 +205,70 @@ async function downloadAndSampleLola(lolaDir: string): Promise<void> {
   );
 }
 
+async function downloadBinaryFile(url: string, outPath: string): Promise<number> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} en ${url}`);
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength < 1024) {
+      throw new Error(`Respuesta demasiado pequeña (${bytes.byteLength} bytes) en ${url}`);
+    }
+    await writeFile(outPath, bytes);
+    return bytes.byteLength;
+  } catch (err: unknown) {
+    if (process.platform === 'win32') {
+      await execFileAsync('curl.exe', ['-fsSL', '--max-time', '60', '-o', outPath, url]);
+      const info = await stat(outPath);
+      if (info.size < 1024) {
+        throw new Error(
+          `Archivo descargado demasiado pequeño (${info.size} bytes) en ${url}`,
+          { cause: err },
+        );
+      }
+      return info.size;
+    }
+    throw err;
+  }
+}
+
+async function downloadPlanetaryTextures(lolaDir: string): Promise<void> {
+  await mkdir(lolaDir, { recursive: true });
+  const forceRefresh =
+    process.argv.includes('--force') || process.argv.includes('--force-textures');
+
+  for (const target of PLANETARY_TEXTURES) {
+    const outPath = path.join(lolaDir, target.fileName);
+    if (!forceRefresh && (await fileExistsAndValid(outPath))) {
+      console.info(`[SKIP] ${target.fileName} ya existe.`);
+      continue;
+    }
+
+    let downloaded = false;
+    for (const url of target.urls) {
+      try {
+        console.info(`[GET] Descargando textura ${target.fileName} desde ${url}...`);
+        const byteLength = await downloadBinaryFile(url, outPath);
+        console.info(`[OK] ${target.fileName} guardado (${(byteLength / 1024).toFixed(1)} KB).`);
+        downloaded = true;
+        break;
+      } catch (err: unknown) {
+        console.warn(`[WARN] Error descargando ${url}:`, err);
+      }
+    }
+
+    if (!downloaded) {
+      throw new Error(`No se pudo descargar ninguna fuente para ${target.fileName}.`);
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const rootDir = process.cwd();
   await downloadHorizonsDatasets(path.join(rootDir, 'data', 'horizons'));
   await downloadAndSampleLola(path.join(rootDir, 'data', 'lola'));
+  await downloadPlanetaryTextures(path.join(rootDir, 'data', 'lola'));
   console.info('[DONE] Descarga y verificación de datasets NASA finalizada.');
 }
 

@@ -67,7 +67,12 @@ export class MissionApiClient {
       throw new ApiClientError(`No se pudo conectar con la API REST: ${detail}`, 0);
     }
 
-    const rawText = await response.text();
+    let rawText: string;
+    try {
+      rawText = await response.text();
+    } catch {
+      throw new ApiClientError('Se interrumpió la conexión al leer la respuesta de la API.', response.status);
+    }
     let parsed: unknown = null;
     if (rawText.trim().length > 0) {
       try {
@@ -94,6 +99,9 @@ export class MissionApiClient {
       throw new ApiClientError(errorMessage, response.status);
     }
 
+    if (parsed === null) {
+      throw new ApiClientError('La API devolvió una respuesta vacía.', response.status);
+    }
     return parsed as T;
   }
 
