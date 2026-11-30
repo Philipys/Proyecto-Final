@@ -3,179 +3,58 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Artemis Lunar Navigator | Consola de Telemetría 2027</title>
+    <title>Artemis Lunar Navigator | Simulador 2027</title>
     <link rel="stylesheet" href="/src/views/styles.css" />
   </head>
   <body>
-    <a href="#main-console" class="skip-link visually-hidden">Saltar a la consola principal</a>
+    <!-- VISOR 3D A PANTALLA COMPLETA (100vw x 100dvh) -->
+    <div class="viewport-stage">
+      <div
+        id="lunar-canvas-host"
+        class="lunar-canvas-host"
+        tabindex="0"
+        aria-label="Visor Lunar 3D interactivo. Arrastra para rotar, usa la rueda para zoom o las flechas del teclado y teclas + o -."
+      ></div>
+    </div>
 
-    <header class="hud-header">
-      <div class="hud-header-bar">
-        <div class="hud-brand">
-          <span class="hud-mission-code" aria-hidden="true">ARTEMIS-NAV // 2027</span>
-          <h1>Artemis Lunar Navigator</h1>
-        </div>
-
-        <div class="hud-header-status">
-          <div
-            id="global-verdict-badge"
-            class="verdict-pill"
-            data-verdict="PENDING"
-            role="status"
-            aria-live="polite"
-          >
-            <span aria-hidden="true">◆</span>
-            <span id="global-verdict-text">SINCRONIZANDO...</span>
-            <span id="global-score-text" class="mono-num">--/100</span>
-          </div>
-
-          <button
-            type="button"
-            id="open-comparator-btn"
-            class="btn btn-secondary"
-          >
-            Comparar Sitios 2027
-          </button>
-        </div>
-      </div>
-
-      <div class="hud-status-strip">
-        <p id="status-banner" class="status-banner" role="status" aria-live="polite">
-          Inicializando enlace con servidor de efemérides NASA JPL Horizons...
+    <!-- CAPA 1: PORTADA CINEMATOGRÁFICA MINIMALISTA (HERMANO DE #hud-shell PARA SOPORTAR inert) -->
+    <section
+      id="welcome-lobby"
+      class="welcome-lobby"
+      aria-labelledby="lobby-title"
+      aria-describedby="lobby-desc"
+    >
+      <div class="lobby-signature">
+        <span class="lobby-eyebrow">ARTEMIS-NAV // 2027</span>
+        <h2 id="lobby-title" class="lobby-title">Artemis Lunar Navigator</h2>
+        <p id="lobby-desc" class="lobby-description">
+          Efemérides NASA JPL Horizons 2027 y topografía LOLA en tiempo real.
         </p>
-        <p id="error-banner" class="error-banner" role="alert" aria-live="assertive" hidden></p>
+        <button type="button" id="start-simulation-btn" class="lobby-enter-btn">
+          <span>Entrar al Simulador</span>
+          <span class="lobby-enter-arrow" aria-hidden="true">→</span>
+        </button>
       </div>
-    </header>
+    </section>
 
-    <main id="main-console" tabindex="-1" class="hud-workspace">
-      <!-- PANEL IZQUIERDO: SITIOS + CONFIGURACIÓN DE MISIÓN + VENTANAS ÓPTIMAS -->
-      <aside class="hud-panel hud-controls" aria-labelledby="panel-config-heading">
-        <section class="panel-section" aria-labelledby="panel-config-heading">
-          <h2 id="panel-config-heading" class="section-heading">1. Catálogo de Sitios (2027)</h2>
-          <p class="section-hint">Selecciona un sitio aquí o haz clic directo sobre el globo 3D.</p>
-          <ul id="sites-list" class="sites-list" role="list"></ul>
-        </section>
+    <!-- CAPA 2: HUD FLOTANTE GLASSMORPHISM -->
+    <div id="hud-shell" class="hud-shell" data-visible="false" inert>
+      <a href="#main-console" class="skip-link visually-hidden">Saltar a la consola principal</a>
 
-        <section class="panel-section" aria-labelledby="mission-params-heading">
-          <h2 id="mission-params-heading" class="section-heading">2. Parámetros de Misión</h2>
-          <form id="mission-params-form" class="hud-form" aria-labelledby="mission-params-heading" novalidate>
-            <div class="form-field">
-              <label for="input-start-utc">Inicio de Alunizaje (UTC 2027)</label>
-              <input
-                type="datetime-local"
-                id="input-start-utc"
-                name="startUtc"
-                min="2027-01-01T00:00"
-                max="2027-12-31T22:00"
-                step="3600"
-                value="2027-01-01T00:00"
-                aria-describedby="start-utc-hint"
-                required
-              />
-              <span id="start-utc-hint" class="field-hint">Resolución horaria JPL Horizons (año 2027).</span>
-            </div>
-
-            <div class="form-grid-2">
-              <div class="form-field">
-                <label for="input-duration-hours">Duración (h)</label>
-                <input
-                  type="number"
-                  id="input-duration-hours"
-                  name="durationHours"
-                  min="1"
-                  max="720"
-                  step="1"
-                  value="72"
-                  required
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="input-battery-kwh">Batería (kWh)</label>
-                <input
-                  type="number"
-                  id="input-battery-kwh"
-                  name="batteryCapacityKwh"
-                  min="1"
-                  max="10000"
-                  step="5"
-                  value="120"
-                  required
-                />
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div class="form-field">
-                <label for="input-consumption-kw">Consumo Base (kW)</label>
-                <input
-                  type="number"
-                  id="input-consumption-kw"
-                  name="baseConsumptionKw"
-                  min="0.1"
-                  max="1000"
-                  step="0.1"
-                  value="1.5"
-                  required
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="input-solar-kw">Panel Solar Máx (kW)</label>
-                <input
-                  type="number"
-                  id="input-solar-kw"
-                  name="solarPanelMaxKw"
-                  min="0"
-                  max="1000"
-                  step="0.1"
-                  value="3.5"
-                  required
-                />
-              </div>
-            </div>
-
-            <div class="form-checkbox">
-              <input
-                type="checkbox"
-                id="input-relay-satellite"
-                name="hasRelaySatellite"
-              />
-              <label for="input-relay-satellite">Satélite Relay activo (comunicación continua)</label>
-            </div>
-
-            <p id="params-validation-error" class="field-error" role="alert" hidden></p>
-
-            <button type="submit" class="btn btn-primary btn-full">
-              Aplicar Ventana y Simular
-            </button>
-          </form>
-        </section>
-
-        <section class="panel-section" aria-labelledby="best-windows-heading">
-          <div class="section-header-row">
-            <h2 id="best-windows-heading" class="section-heading">3. Top 3 Ventanas 2027</h2>
-            <button type="button" id="refresh-windows-btn" class="btn btn-ghost">
-              Recalcular
-            </button>
-          </div>
-          <ul id="best-windows-list" class="windows-list" role="list"></ul>
-        </section>
-      </aside>
-
-      <!-- PANEL CENTRAL: VISOR 3D WEBGL + TELEMETRÍA EN VIVO + GRÁFICO BATERÍA -->
-      <section class="hud-viewport-column" aria-labelledby="viewport-heading">
-        <div class="viewport-toolbar">
-          <div class="viewport-title-group">
-            <h2 id="viewport-heading" class="section-heading">Visor Lunar 3D (WebGL / LOLA)</h2>
+      <!-- BARRA SUPERIOR LIMPIA + CHIPS TELEMÉTRICOS -->
+      <header class="hud-topbar-region" id="hud-zone-topbar">
+        <div class="hud-topbar">
+          <div class="topbar-brand hud-glass-pill">
+            <span class="hud-mission-code" aria-hidden="true">ARTEMIS-NAV // 2027</span>
+            <h1>Artemis Lunar Navigator</h1>
             <span id="active-site-label" class="mono-badge">--</span>
           </div>
 
-          <div class="viewport-actions" role="group" aria-label="Modos de cámara y trazado EVA">
+          <div class="topbar-view-controls hud-glass-pill" role="group" aria-label="Modos de vista 3D">
             <button
               type="button"
               id="mode-globe-btn"
-              class="btn btn-toggle"
+              class="btn btn-seg"
               aria-pressed="true"
             >
               Globo Lunar 3D
@@ -183,172 +62,528 @@
             <button
               type="button"
               id="mode-lola-btn"
-              class="btn btn-toggle"
+              class="btn btn-seg"
               aria-pressed="false"
             >
               Relieve LOLA 80 m/px
             </button>
             <button
               type="button"
-              id="eva-draw-btn"
-              class="btn btn-toggle"
-              aria-pressed="false"
+              id="reset-camera-btn"
+              class="btn btn-seg btn-seg-ghost"
             >
-              Trazar Ruta EVA
-            </button>
-            <button type="button" id="eva-undo-btn" class="btn btn-ghost">
-              Deshacer WP
-            </button>
-            <button type="button" id="eva-clear-btn" class="btn btn-ghost">
-              Limpiar EVA
-            </button>
-            <button type="button" id="reset-camera-btn" class="btn btn-ghost">
               Reset Cámara
             </button>
           </div>
-        </div>
 
-        <div class="viewport-stage-wrapper">
-          <div
-            id="lunar-canvas-host"
-            class="lunar-canvas-host"
-            tabindex="0"
-            aria-label="Visor 3D Lunar interactivo. Arrastra para rotar, usa la rueda para zoom o las flechas del teclado y teclas + o -."
-          ></div>
-
-          <div class="viewport-overlay-top">
-            <span id="viewport-mode-tag" class="hud-chip">MODO: GLOBO SELENOGRÁFICO</span>
-            <span id="viewport-hover-coords" class="hud-chip mono-num">LISTO PARA INSPECCIÓN</span>
-          </div>
-
-          <div class="viewport-overlay-bottom">
-            <span class="legend-item"><span class="dot dot-sun" aria-hidden="true"></span> Sol 2027</span>
-            <span class="legend-item"><span class="dot dot-earth" aria-hidden="true"></span> Tierra (DTE)</span>
-            <span class="legend-item"><span class="dot dot-eva" aria-hidden="true"></span> Ruta EVA</span>
+          <div class="topbar-actions hud-glass-pill">
+            <button type="button" id="open-comparator-btn" class="btn btn-secondary">
+              Comparar Sitios 2027
+            </button>
+            <button
+              type="button"
+              id="toggle-help-btn"
+              class="btn btn-help"
+              aria-label="Ayuda sobre los controles del simulador"
+              aria-controls="hud-help-layer"
+              aria-expanded="false"
+              aria-pressed="false"
+            >
+              ? Ayuda
+            </button>
           </div>
         </div>
 
-        <div class="timeline-scrubber-bar">
-          <label for="hour-offset-slider" class="timeline-label">
-            Hora Simulada (<span id="timeline-hour-display" class="mono-num">T+000h</span>):
-          </label>
-          <input
-            type="range"
-            id="hour-offset-slider"
-            min="0"
-            max="71"
-            step="1"
-            value="0"
-          />
-          <time id="timeline-utc-display" class="mono-num">2027-01-01T00:00:00Z</time>
+        <!-- CHIPS DISCRETOS DE ESTADO Y TELEMETRÍA SOBRE EL VISOR -->
+        <div class="hud-floating-chips">
+          <span id="viewport-mode-tag" class="hud-chip">MODO: GLOBO SELENOGRÁFICO 3D</span>
+          <span id="viewport-hover-coords" class="hud-chip mono-num">Coordenadas · apunta a la Luna</span>
+          <p id="status-banner" class="hud-chip status-chip" role="status" aria-live="polite">
+            Inicializando enlace con efemérides NASA JPL Horizons...
+          </p>
+          <p id="error-banner" class="error-banner" role="alert" aria-live="assertive" hidden></p>
         </div>
+      </header>
 
-        <dl class="telemetry-strip" aria-label="Telemetría astronómica y topográfica instantánea">
-          <div class="telemetry-cell">
-            <dt>Elevación Solar</dt>
-            <dd id="tel-solar-el" class="mono-num">--°</dd>
+      <!-- ESPACIO FLOTANTE DE CONTROLES -->
+      <main id="main-console" tabindex="-1" class="hud-overlay-main">
+        <!-- PANEL IZQUIERDO FLOTANTE CON 3 PESTAÑAS -->
+        <aside
+          id="hud-left-drawer"
+          class="hud-glass-panel hud-left-drawer"
+          data-collapsed="false"
+          aria-labelledby="left-drawer-heading"
+        >
+          <div class="drawer-header">
+            <h2 id="left-drawer-heading" class="panel-title">Planificación</h2>
+            <button
+              type="button"
+              id="toggle-left-drawer-btn" aria-controls="left-drawer-body"
+              class="btn btn-ghost btn-compact"
+              aria-expanded="true"
+              aria-label="Minimizar panel de planificación"
+            >
+              Ocultar
+            </button>
           </div>
-          <div class="telemetry-cell">
-            <dt>Azimut Solar</dt>
-            <dd id="tel-solar-az" class="mono-num">--°</dd>
-          </div>
-          <div class="telemetry-cell">
-            <dt>Elevación Tierra</dt>
-            <dd id="tel-earth-el" class="mono-num">--°</dd>
-          </div>
-          <div class="telemetry-cell">
-            <dt>Pendiente LOLA</dt>
-            <dd id="tel-terrain-slope" class="mono-num">--°</dd>
-          </div>
-          <div class="telemetry-cell">
-            <dt>Distancia EVA (Ida/Vuelta)</dt>
-            <dd id="tel-eva-distance" class="mono-num">0.00 km</dd>
-          </div>
-          <div class="telemetry-cell">
-            <dt>Batería Mínima</dt>
-            <dd id="tel-min-battery" class="mono-num">--%</dd>
-          </div>
-        </dl>
 
-        <figure class="energy-chart-figure">
-          <figcaption id="energy-chart-caption" class="energy-chart-caption">
-            Perfil Horario de Estado de Carga de Batería (%) vs. Umbral Crítico (20%)
-          </figcaption>
-          <svg
-            id="energy-chart-svg"
-            class="energy-chart-svg"
-            viewBox="0 0 640 130"
-            role="img"
-            aria-labelledby="energy-chart-caption"
-          ></svg>
-        </figure>
-      </section>
-
-      <!-- PANEL DERECHO: MOTOR DE 5 REGLAS + CRUD SQLITE DE PLANES -->
-      <aside class="hud-panel hud-evaluation" aria-labelledby="panel-rules-heading">
-        <section class="panel-section" aria-labelledby="panel-rules-heading">
-          <h2 id="panel-rules-heading" class="section-heading">4. Motor de Viabilidad (5 Reglas)</h2>
-          <ul id="rules-list" class="rules-list" role="list"></ul>
-          <div id="waypoints-summary" class="waypoints-box">
-            <h3 class="subsection-heading">Waypoints EVA Trazados (<span id="wp-count" class="mono-num">0</span>)</h3>
-            <ol id="waypoints-list" class="waypoints-list"></ol>
-          </div>
-        </section>
-
-        <section class="panel-section" aria-labelledby="crud-heading">
-          <h2 id="crud-heading" class="section-heading">5. Planes de Misión (SQLite)</h2>
-          <form id="mission-crud-form" class="hud-form" aria-labelledby="crud-heading" novalidate>
-            <div class="form-field">
-              <label for="input-mission-name">Nombre del Plan <span aria-hidden="true">*</span></label>
-              <input
-                type="text"
-                id="input-mission-name"
-                name="missionName"
-                maxlength="120"
-                spellcheck="false"
-                aria-describedby="mission-name-hint"
-                required
-              />
-              <span id="mission-name-hint" class="field-hint">Máximo 120 caracteres. El servidor recalcula el dictamen.</span>
-            </div>
-
-            <div class="form-field">
-              <label for="input-mission-notes">Notas Técnicas de Ingeniería</label>
-              <textarea
-                id="input-mission-notes"
-                name="missionNotes"
-                rows="2"
-                maxlength="2000"
-              ></textarea>
-            </div>
-
-            <p id="crud-validation-error" class="field-error" role="alert" hidden></p>
-
-            <div class="crud-form-actions">
-              <button type="submit" id="save-mission-btn" class="btn btn-primary">
-                Guardar Plan en SQLite
+          <div id="left-drawer-body" class="drawer-collapsible-body">
+            <div class="hud-tablist" role="tablist" aria-label="Secciones de planificación">
+              <button
+                type="button"
+                id="tab-sites" aria-controls="panel-sites"
+                class="hud-tab"
+                role="tab"
+                aria-selected="true"
+                tabindex="0"
+              >
+                Sitios
               </button>
               <button
                 type="button"
-                id="cancel-edit-btn"
-                class="btn btn-ghost"
-                hidden
+                id="tab-mission" aria-controls="panel-mission"
+                class="hud-tab"
+                role="tab"
+                aria-selected="false"
+                tabindex="-1"
               >
-                Cancelar Edición
+                Misión &amp; EVA
+              </button>
+              <button
+                type="button"
+                id="tab-plans" aria-controls="panel-plans"
+                class="hud-tab"
+                role="tab"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Planes
               </button>
             </div>
-          </form>
 
-          <h3 class="subsection-heading">Planes Guardados</h3>
-          <ul id="saved-missions-list" class="missions-list" role="list"></ul>
+            <div class="tabs-panels-stack">
+              <!-- TAB 1: SITIOS Y MEJORES VENTANAS -->
+              <div
+                id="panel-sites"
+                class="hud-tabpanel"
+                role="tabpanel"
+                aria-labelledby="tab-sites"
+              >
+                <div class="tab-panel-body">
+                  <section aria-labelledby="catalog-heading">
+                    <h3 id="catalog-heading" class="section-heading">Catálogo de Sitios (2027)</h3>
+                    <p class="section-hint">Selecciona un sitio o haz clic directo sobre la Luna 3D.</p>
+                    <ul id="sites-list" class="sites-list" role="list"></ul>
+                  </section>
+
+                  <div class="panel-divider" aria-hidden="true"></div>
+
+                  <section aria-labelledby="best-windows-heading">
+                    <div class="section-header-row">
+                      <h3 id="best-windows-heading" class="section-heading">Top 3 Ventanas 2027</h3>
+                      <button type="button" id="refresh-windows-btn" class="btn btn-ghost btn-compact">
+                        Recalcular
+                      </button>
+                    </div>
+                    <ul id="best-windows-list" class="windows-list" role="list"></ul>
+                  </section>
+                </div>
+              </div>
+
+              <!-- TAB 2: MISIÓN & EVA -->
+              <div
+                id="panel-mission"
+                class="hud-tabpanel"
+                role="tabpanel"
+                aria-labelledby="tab-mission"
+                hidden="until-found"
+              >
+                <div class="tab-panel-body">
+                  <section aria-labelledby="mission-params-heading">
+                    <h3 id="mission-params-heading" class="section-heading">Parámetros de Misión</h3>
+                    <form id="mission-params-form" class="hud-form" aria-labelledby="mission-params-heading" novalidate>
+                      <div class="form-field">
+                        <label for="input-start-utc">Inicio de Alunizaje (UTC 2027)</label>
+                        <input
+                          type="datetime-local"
+                          id="input-start-utc"
+                          name="startUtc"
+                          min="2027-01-01T00:00"
+                          max="2027-12-31T00:00"
+                          step="3600"
+                          value="2027-01-01T00:00"
+                          aria-describedby="start-utc-hint"
+                          required
+                        />
+                        <span id="start-utc-hint" class="field-hint">Elige una hora en punto en UTC. Última muestra: 31 dic 2027, 00:00 UTC.</span>
+                        <button
+                          type="button"
+                          id="find-solar-window-btn"
+                          class="btn btn-ghost btn-compact btn-solar-shortcut"
+                        >
+                          Buscar ventana con Sol (≥ 3°)
+                        </button>
+                      </div>
+
+                      <div class="form-grid-2">
+                        <div class="form-field">
+                          <label for="input-duration-hours">Duración (h)</label>
+                          <input
+                            type="number"
+                            id="input-duration-hours"
+                            name="durationHours"
+                            min="1"
+                            max="720"
+                            step="1"
+                            value="72"
+                            required
+                          />
+                        </div>
+
+                        <div class="form-field">
+                          <label for="input-battery-kwh">Batería (kWh)</label>
+                          <input
+                            type="number"
+                            id="input-battery-kwh"
+                            name="batteryCapacityKwh"
+                            min="1"
+                            max="10000"
+                            step="5"
+                            value="120"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div class="form-grid-2">
+                        <div class="form-field">
+                          <label for="input-consumption-kw">Consumo Base (kW)</label>
+                          <input
+                            type="number"
+                            id="input-consumption-kw"
+                            name="baseConsumptionKw"
+                            min="0.1"
+                            max="1000"
+                            step="0.1"
+                            value="1.5"
+                            required
+                          />
+                        </div>
+
+                        <div class="form-field">
+                          <label for="input-solar-kw">Panel Solar Máx (kW)</label>
+                          <input
+                            type="number"
+                            id="input-solar-kw"
+                            name="solarPanelMaxKw"
+                            min="0"
+                            max="1000"
+                            step="0.1"
+                            value="3.5"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div class="form-checkbox">
+                        <input
+                          type="checkbox"
+                          id="input-relay-satellite"
+                          name="hasRelaySatellite"
+                        />
+                        <label for="input-relay-satellite">Satélite Relay activo (comunicación continua)</label>
+                      </div>
+
+                      <p id="params-validation-error" class="field-error" role="alert" hidden></p>
+
+                      <button id="apply-simulation" type="submit" class="btn btn-primary btn-full">
+                        Aplicar Ventana y Simular
+                      </button>
+                    </form>
+                  </section>
+
+                  <div class="panel-divider" aria-hidden="true"></div>
+
+                  <section class="eva-section" aria-labelledby="eva-section-heading">
+                    <div class="section-header-row">
+                      <h3 id="eva-section-heading" class="section-heading">Trazado de Ruta EVA</h3>
+                    </div>
+
+                    <button
+                      type="button"
+                      id="eva-draw-btn"
+                      class="btn btn-toggle btn-full"
+                      aria-pressed="false"
+                    >
+                      <span>Trazar Ruta EVA</span>
+                      <span id="eva-btn-badge" class="eva-count-badge mono-num" hidden>0 WP</span>
+                    </button>
+
+                    <!-- CONTROLES SECUNDARIOS Y WAYPOINTS: VISIBLES SOLO CON TRAZAR RUTA ACTIVO -->
+                    <div id="eva-active-controls" class="eva-active-controls" hidden>
+                      <p id="eva-scale-hint" class="section-hint">
+                        Escala lunar real (Ø 3,475 km): apunta dentro del anillo verde de alcance (10 km ida/vuelta) o pulsa "Enfocar zona EVA".
+                      </p>
+
+                      <button type="button" id="eva-focus-btn" class="btn btn-secondary btn-full">
+                        Enfocar zona EVA (10 km)
+                      </button>
+
+                      <div class="eva-secondary-actions">
+                        <button type="button" id="eva-undo-btn" class="btn btn-ghost">
+                          Deshacer WP
+                        </button>
+                        <button type="button" id="eva-clear-btn" class="btn btn-ghost">
+                          Limpiar EVA
+                        </button>
+                      </div>
+
+                      <div id="waypoints-summary" class="waypoints-box">
+                        <h4 class="subsection-heading">
+                          Waypoints EVA Trazados (<span id="wp-count" class="mono-num">0</span>)
+                        </h4>
+                        <ol id="waypoints-list" class="waypoints-list"></ol>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+
+              <!-- TAB 3: PLANES (SQLITE CRUD) -->
+              <div
+                id="panel-plans"
+                class="hud-tabpanel"
+                role="tabpanel"
+                aria-labelledby="tab-plans"
+                hidden="until-found"
+              >
+                <div class="tab-panel-body">
+                  <section aria-labelledby="crud-heading">
+                    <h3 id="crud-heading" class="section-heading">Planes de Misión (SQLite)</h3>
+                    <form id="mission-crud-form" class="hud-form" aria-labelledby="crud-heading" novalidate>
+                      <div class="form-field">
+                        <label for="input-mission-name">Nombre del Plan <span aria-hidden="true">*</span></label>
+                        <input
+                          type="text"
+                          id="input-mission-name"
+                          name="missionName"
+                          maxlength="120"
+                          spellcheck="false"
+                          aria-describedby="mission-name-hint crud-validation-error"
+                          required
+                        />
+                        <span id="mission-name-hint" class="field-hint">
+                          Máximo 120 caracteres. El servidor recalcula el dictamen.
+                        </span>
+                      </div>
+
+                      <div class="form-field">
+                        <label for="input-mission-notes">Notas Técnicas de Ingeniería</label>
+                        <textarea
+                          id="input-mission-notes"
+                          name="missionNotes"
+                          aria-describedby="crud-validation-error"
+                          rows="2"
+                          maxlength="2000"
+                        ></textarea>
+                      </div>
+
+                      <p id="crud-validation-error" class="field-error" role="alert" hidden></p>
+
+                      <div class="crud-form-actions">
+                        <button type="submit" id="save-mission-btn" class="btn btn-primary">
+                          Guardar Plan en SQLite
+                        </button>
+                        <button
+                          type="button"
+                          id="cancel-edit-btn"
+                          class="btn btn-ghost"
+                          hidden
+                        >
+                          Cancelar Edición
+                        </button>
+                      </div>
+                    </form>
+
+                    <div class="panel-divider" aria-hidden="true"></div>
+
+                    <h4 class="subsection-heading">Planes Guardados</h4>
+                    <ul id="saved-missions-list" class="missions-list" role="list"></ul>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- PANEL DERECHO FLOTANTE: MOTOR DE VIABILIDAD (PLEGABLE) -->
+        <aside
+          id="hud-right-drawer"
+          class="hud-glass-panel hud-right-drawer"
+          data-collapsed="false"
+          aria-labelledby="panel-rules-heading"
+        >
+          <div class="drawer-header">
+            <h2 id="panel-rules-heading" class="panel-title">Motor de Viabilidad</h2>
+            <button
+              type="button"
+              id="toggle-viability-btn" aria-controls="viability-panel-body"
+              class="btn btn-ghost btn-compact"
+              aria-expanded="true"
+              aria-label="Minimizar panel de viabilidad"
+            >
+              Minimizar
+            </button>
+          </div>
+
+          <div
+            id="global-verdict-badge"
+            class="verdict-hero"
+            data-verdict="PENDING"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="verdict-hero-top">
+              <div class="verdict-hero-status">
+                <span id="global-verdict-icon" aria-hidden="true">◆</span>
+                <span id="global-verdict-text">SINCRONIZANDO</span>
+              </div>
+              <span id="global-score-text" class="verdict-hero-score mono-num">--/100</span>
+            </div>
+            <div class="verdict-score-track" aria-hidden="true">
+              <div id="global-score-fill" class="verdict-score-fill"></div>
+            </div>
+          </div>
+
+          <div id="viability-panel-body" class="viability-panel-body">
+            <ul id="rules-list" class="rules-list" role="list"></ul>
+
+            <div class="viability-energy-box">
+              <dl class="mini-telemetry-row" aria-label="Resumen energético y solar">
+                <div class="mini-telemetry-cell">
+                  <dt>Batería Mínima</dt>
+                  <dd id="tel-min-battery" class="mono-num">--%</dd>
+                </div>
+                <div class="mini-telemetry-cell">
+                  <dt>Azimut Solar</dt>
+                  <dd id="tel-solar-az" class="mono-num">--°</dd>
+                </div>
+              </dl>
+
+              <figure class="energy-chart-figure">
+                <figcaption id="energy-chart-caption" class="energy-chart-caption">
+                  Estado de Carga de Batería (%) vs. Umbral Crítico (20%)
+                </figcaption>
+                <svg
+                  id="energy-chart-svg"
+                  class="energy-chart-svg"
+                  viewBox="0 0 640 130"
+                  role="img"
+                  aria-labelledby="energy-chart-caption"
+                ></svg>
+              </figure>
+            </div>
+          </div>
+        </aside>
+
+        <!-- DOCK INFERIOR FLOTANTE (LÍNEA DE TIEMPO + 4 MÉTRICAS CLAVE) -->
+        <section
+          id="hud-bottom-dock"
+          class="hud-glass-panel hud-bottom-dock"
+          aria-label="Línea de tiempo y telemetría"
+        >
+          <div class="dock-timeline-row">
+            <button
+              type="button"
+              id="timeline-play-btn"
+              class="btn btn-play"
+              data-playing="false"
+              aria-label="Reproducir avance horario de simulación"
+            >
+              ▶ Play
+            </button>
+
+            <label for="hour-offset-slider" class="timeline-label">
+              Hora Simulada <span id="timeline-hour-display" class="mono-num">T+000h</span>
+            </label>
+
+            <input
+              type="range"
+              id="hour-offset-slider"
+              min="0"
+              max="71"
+              step="1"
+              value="0"
+            />
+
+            <time id="timeline-utc-display" class="mono-num dock-utc">2027-01-01T00:00:00Z</time>
+          </div>
+
+          <div class="dock-metrics-row">
+            <dl class="dock-telemetry-grid" aria-label="Telemetría astronómica y topográfica instantánea">
+              <div class="telemetry-cell">
+                <dt>Elevación Solar</dt>
+                <dd id="tel-solar-el" class="mono-num">--°</dd>
+              </div>
+              <div class="telemetry-cell">
+                <dt>Elevación Tierra</dt>
+                <dd id="tel-earth-el" class="mono-num">--°</dd>
+              </div>
+              <div class="telemetry-cell">
+                <dt>Pendiente LOLA</dt>
+                <dd id="tel-terrain-slope" class="mono-num">--°</dd>
+              </div>
+              <div class="telemetry-cell">
+                <dt>Distancia EVA</dt>
+                <dd id="tel-eva-distance" class="mono-num">0.00 km</dd>
+              </div>
+            </dl>
+
+            <div class="dock-legend" aria-hidden="true">
+              <span class="legend-chip"><span class="dot dot-sun"></span> Sol 2027</span>
+              <span class="legend-chip"><span class="dot dot-earth"></span> Tierra</span>
+              <span class="legend-chip"><span class="dot dot-eva"></span> Ruta EVA</span>
+            </div>
+          </div>
         </section>
-      </aside>
-    </main>
+      </main>
 
-    <footer class="hud-footer">
-      <span>Datos reales: NASA JPL Horizons (2027, paso 1h) · LOLA DEM Polo Sur 80 m/px</span>
-      <span>Arquitectura MVVM · Express REST + SQLite · Three.js WebGL</span>
-    </footer>
+      <!-- CAPA DISCRETA DE AYUDA CONTEXTUAL (?) -->
+      <div
+        id="hud-help-layer"
+        class="hud-help-layer"
+        role="region"
+        aria-label="Guía rápida de las zonas del HUD"
+        hidden
+      >
+        <div class="help-banner-bar hud-glass-pill">
+          <span>Guía visual del HUD · Pulsa <kbd>Esc</kbd> o <strong>?</strong> para cerrar</span>
+          <button type="button" id="close-help-btn" class="btn btn-primary btn-compact">
+            Entendido
+          </button>
+        </div>
+
+        <article class="help-callout help-callout-topbar hud-glass-panel">
+          <h3>Barra Superior</h3>
+          <p>Alterna entre el Globo Lunar 3D y el Relieve LOLA 80 m/px, centra la cámara o abre el Comparador Anual 2027.</p>
+        </article>
+
+        <article class="help-callout help-callout-left hud-glass-panel">
+          <h3>Panel Izquierdo por Pestañas</h3>
+          <p><strong>Sitios:</strong> catálogo lunar y mejores ventanas 2027. <strong>Misión &amp; EVA:</strong> parámetros energéticos y trazado de ruta en 3D. <strong>Planes:</strong> guarda y carga en SQLite.</p>
+        </article>
+
+        <article class="help-callout help-callout-right hud-glass-panel">
+          <h3>Motor de Viabilidad</h3>
+          <p>Dictamen global GO / NO-GO, las 5 reglas espaciales con desglose en vivo y perfil horario de batería. Puedes minimizarlo para despejar la Luna.</p>
+        </article>
+
+        <article class="help-callout help-callout-bottom hud-glass-panel">
+          <h3>Dock Temporal y Telemetría</h3>
+          <p>Usa <strong>Play / Pausa</strong> o el control deslizante horario para animar las sombras solares y evaluar iluminación, enlace Tierra, pendiente y distancia EVA.</p>
+        </article>
+      </div>
+    </div>
 
     <!-- DIÁLOGO NATIVO: COMPARADOR DE SITIOS 2027 (RF-07) -->
     <dialog id="comparator-dialog" class="hud-dialog" aria-labelledby="comparator-title" closedby="any">
@@ -359,7 +594,7 @@
         </button>
       </div>
 
-      <form id="comparator-form" class="comparator-controls" aria-labelledby="comparator-title">
+      <div id="comparator-form" role="group" class="comparator-controls" aria-labelledby="comparator-title">
         <div class="form-field">
           <label for="select-compare-a">Sitio A</label>
           <select id="select-compare-a" name="siteA"></select>
@@ -369,33 +604,40 @@
           <label for="select-compare-b">Sitio B</label>
           <select id="select-compare-b" name="siteB"></select>
         </div>
+      </div>
 
-        <button type="submit" class="btn btn-primary">Comparar 2027</button>
-      </form>
+      <p id="comparison-feedback" class="dialog-body-text" role="status"></p>
+      <div id="comparison-results" hidden>
+        <div id="comparator-summary" class="comparator-summary"></div>
+        <div id="comparison-charts"></div>
 
-      <div id="comparator-summary" class="comparator-summary"></div>
-
-      <div
-        tabindex="0"
-        role="region"
-        aria-labelledby="comparison-table-caption"
-        class="table-wrapper"
-      >
-        <table id="comparison-table" class="comparison-table">
-          <caption id="comparison-table-caption">
-            Horas mensuales de iluminación solar y enlace directo a Tierra (DTE &ge; 5°) en 2027
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Mes (2027)</th>
-              <th scope="col" id="th-site-a-sun">Sitio A Luz (h)</th>
-              <th scope="col" id="th-site-a-dte">Sitio A DTE (%)</th>
-              <th scope="col" id="th-site-b-sun">Sitio B Luz (h)</th>
-              <th scope="col" id="th-site-b-dte">Sitio B DTE (%)</th>
-            </tr>
-          </thead>
-          <tbody id="comparison-table-body"></tbody>
-        </table>
+        <div
+          tabindex="0"
+          role="region"
+          aria-labelledby="comparison-table-caption"
+          class="table-wrapper"
+        >
+          <table id="comparison-table" class="comparison-table">
+            <caption id="comparison-table-caption">
+              Horas mensuales de iluminación solar y enlace directo a Tierra (DTE &ge; 5°) en 2027
+            </caption>
+            <thead>
+              <tr>
+                <th rowspan="2" scope="col">Mes</th>
+                <th colspan="2" scope="colgroup" id="compare-heading-a"></th>
+                <th colspan="2" scope="colgroup" id="compare-heading-b"></th>
+              </tr>
+              <tr>
+                <th scope="col">Luz (h)</th>
+                <th scope="col">DTE (%)</th>
+                <th scope="col">Luz (h)</th>
+                <th scope="col">DTE (%)</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-table-body"></tbody>
+          </table>
+        </div>
+        <p id="comparison-table-footnote" class="comparison-table-footnote" hidden></p>
       </div>
     </dialog>
 

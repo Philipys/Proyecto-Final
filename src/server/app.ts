@@ -40,6 +40,16 @@ type AsyncRouteHandler = (
   next: NextFunction,
 ) => Promise<void>;
 
+const ALLOWED_PLANETARY_ASSETS = new Set<string>([
+  'moon_lroc_color.jpg',
+  'moon_lola_bump.jpg',
+  'earth_bluemarble.jpg',
+  'earth_normal.jpg',
+  'earth_specular.jpg',
+  'earth_clouds.png',
+  'starmap_milkyway.jpg',
+]);
+
 function asyncHandler(fn: AsyncRouteHandler) {
   return (req: Request, res: Response, next: NextFunction): void => {
     void fn(req, res, next).catch(next);
@@ -147,6 +157,20 @@ export function createApp(options: CreateAppOptions = {}): ServerAppContext {
       res.status(200).json(demSample);
     }),
   );
+
+  app.get('/api/assets/:fileName', (req: Request, res: Response) => {
+    const raw = req.params.fileName;
+    const fileName = Array.isArray(raw) ? raw[0] : raw;
+    if (!fileName || !ALLOWED_PLANETARY_ASSETS.has(fileName)) {
+      throw new NotFoundError('Recurso planetario no autorizado o inexistente.');
+    }
+    const assetPath = path.resolve(dataDir, 'lola', fileName);
+    if (!existsSync(assetPath)) {
+      throw new NotFoundError(`Archivo de textura no disponible: "${fileName}".`);
+    }
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(assetPath);
+  });
 
   app.post(
     '/api/missions/evaluate',
